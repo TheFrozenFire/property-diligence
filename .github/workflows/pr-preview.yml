@@ -1,0 +1,41 @@
+name: Deploy PR preview
+
+# Deploys a live preview of each pull request's docs/ so reviewers can see the
+# rendered site for a new-property PR before it merges. Previews go to
+# gh-pages/pr-preview/pr-<N>/ and the action comments the URL on the PR:
+#   https://thefrozenfire.github.io/property-diligence/pr-preview/pr-<N>/
+# Uses rossjrw/pr-preview-action. Only runs for same-repo PRs (forks lack a
+# write token).
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, closed]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: preview-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    # Skip forked-PR runs (no write token → action would fail noisily).
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Stage the site (our "build" is just the docs/ folder)
+        if: github.event.action != 'closed'
+        run: |
+          mkdir -p build
+          cp -r docs/. build/
+
+      - name: Deploy preview
+        uses: rossjrw/pr-preview-action@v1
+        with:
+          source-dir: ./build/
+          preview-branch: gh-pages
+          umbrella-dir: pr-preview

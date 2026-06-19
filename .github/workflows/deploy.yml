@@ -1,0 +1,32 @@
+name: Deploy site to Pages
+
+# Publishes the docs/ folder to the gh-pages branch on every push to master.
+# Pages is served from gh-pages so that PR previews (see pr-preview.yml) can be
+# deployed into pr-preview/ subdirectories of the same branch.
+
+on:
+  push:
+    branches: [master]
+
+# Scope the token to just what's needed (do NOT rely on repo-wide write default).
+permissions:
+  contents: write
+
+concurrency:
+  group: pages-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish docs/ to gh-pages
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./docs
+          publish_branch: gh-pages
+          # keep_files preserves the pr-preview/ directories created by the
+          # PR-preview workflow so a master deploy doesn't wipe open previews.
+          keep_files: true

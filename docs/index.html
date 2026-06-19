@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Property Diligence — BC property research</title>
+<meta name="description" content="A reusable framework for BC property due-diligence research. This is a JavaScript app; for agents/crawlers, every guide and document is also available as plain Markdown — see the index below, or /llms.txt and /sitemap.xml.">
+<link rel="sitemap" type="application/xml" href="sitemap.xml">
+<!--
+  AGENTS / CRAWLERS: This page is a client-side JavaScript app, so a non-JS fetch
+  only sees this shell. ALL content is also published as plain Markdown files you
+  can fetch directly. A complete link index is in the <div id="agent-fallback">
+  below (also served if JS is disabled). Machine indexes:
+    - https://thefrozenfire.github.io/property-diligence/llms.txt        (index + descriptions)
+    - https://thefrozenfire.github.io/property-diligence/llms-full.txt   (entire corpus, one file)
+    - https://thefrozenfire.github.io/property-diligence/sitemap.xml     (all URLs)
+-->
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<style>
+  :root {
+    /* Surface / structure — warm "paper", not cold grey */
+    --paper: #FBFAF7;
+    --surface: #ffffff;
+    --surface-alt: #F4F2EC;
+    --border: #E4E0D6;
+    --border-strong: #CFC9BA;
+    /* Ink */
+    --ink: #1F2421;
+    --ink-2: #5C5F58;
+    --ink-3: #8A8D84;
+    /* Brand — used structurally, sparingly */
+    --green: #2C6E49;
+    --green-700: #1F5235;
+    --green-50: #EAF2EC;
+    --link: #1F5235;
+    /* Semantic */
+    --good: #2E7D4F;   --good-bg: #E7F1EA;
+    --warn: #B7791F;   --warn-bg: #FBF1DD;
+    --risk: #B3261E;   --risk-bg: #FBE9E7;
+    /* Type scale (1.2 minor third, ~16px base) */
+    --fs-h1: 1.602rem; --fs-h2: 1.20rem; --fs-body: 1rem; --fs-sm: .875rem; --fs-xs: .78rem;
+    --lh-body: 1.6;
+    /* Spacing scale (4px base) */
+    --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px;
+    --measure: 72ch;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--paper); color: var(--ink); -webkit-font-smoothing: antialiased; }
+
+  /* Header — single row so the sticky offset is deterministic */
+  header { background: var(--green); color: #fff; padding: 9px 16px; display: flex;
+    align-items: baseline; gap: 12px; flex-wrap: wrap; position: sticky; top: 0; z-index: 100; }
+  header h1 { font-size: 1.05rem; font-weight: 700; letter-spacing: -0.01em; }
+  header .subtitle { font-size: 0.78rem; opacity: 0.85; }
+
+  /* Tab bar — property selector (primary nav). top set from JS via --header-h */
+  .tab-bar { display: flex; gap: 2px; background: var(--surface); border-bottom: 1px solid var(--border);
+    overflow-x: auto; -webkit-overflow-scrolling: touch; position: sticky; top: var(--header-h, 44px); z-index: 99; }
+  .tab-bar button { flex: 0 0 auto; padding: 10px 16px; border: none; background: none; font-size: var(--fs-sm);
+    font-weight: 600; color: var(--ink-2); cursor: pointer; white-space: nowrap;
+    border-bottom: 3px solid transparent; transition: color .15s, background .15s; }
+  .tab-bar button .price { font-weight: 500; color: var(--ink-3); margin-left: 6px; font-variant-numeric: tabular-nums; }
+  .tab-bar button.active { color: var(--green); border-bottom-color: var(--green); background: var(--green-50); }
+  .tab-bar button.active .price { color: var(--green-700); }
+  .tab-bar button:hover:not(.active) { background: var(--surface-alt); }
+
+  /* Content area */
+  .content { max-width: 1000px; margin: 0 auto; padding: var(--s5) var(--s4); }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* Hero / main property photo — recognise a property at a glance */
+  .prop-hero { display: block; width: 100%; max-height: 340px; object-fit: cover;
+    border-radius: 10px; border: 1px solid var(--border); margin-bottom: var(--s5);
+    box-shadow: 0 1px 2px rgba(31,36,33,.04); background: var(--ink-3); }
+
+  /* Document nav within a property — clearly secondary to the tab bar */
+  .doc-nav { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: var(--s5); }
+  .doc-nav button { padding: 5px 11px; border: 1px solid var(--border); border-radius: 999px;
+    background: var(--surface); font-size: var(--fs-xs); cursor: pointer; color: var(--ink-2); transition: all .15s; }
+  .doc-nav button.active { background: var(--green); color: #fff; border-color: var(--green); }
+  .doc-nav button:hover:not(.active) { border-color: var(--green); color: var(--green); }
+
+  /* Markdown rendering — the report card */
+  .md-body { background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    padding: var(--s6); box-shadow: 0 1px 2px rgba(31,36,33,.04); overflow-x: auto; }
+  .md-body h1 { font-size: var(--fs-h1); line-height: 1.2; margin: 0 0 var(--s4); padding-bottom: var(--s3);
+    border-bottom: 2px solid var(--border-strong); letter-spacing: -0.01em; }
+  .md-body h2 { font-size: var(--fs-h2); color: var(--green); margin: var(--s7) 0 var(--s4);
+    padding-bottom: var(--s2); border-bottom: 1px solid var(--border); }
+  .md-body h3 { font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.06em;
+    color: var(--ink-2); font-weight: 700; margin: var(--s5) 0 var(--s2); }
+  .md-body p { margin: var(--s3) 0; line-height: var(--lh-body); max-width: var(--measure); }
+  .md-body ul, .md-body ol { margin: var(--s3) 0 var(--s3) var(--s5); max-width: var(--measure); }
+  .md-body li { margin: var(--s1) 0; line-height: 1.5; }
+  .md-body a { color: var(--link); text-decoration: underline; text-underline-offset: 2px; }
+  .md-body a:hover { color: var(--green-700); }
+  .md-body strong { font-weight: 700; }
+
+  /* Tables — horizontal rules, no grid, no zebra */
+  .md-body table { border-collapse: collapse; width: 100%; margin: var(--s4) 0;
+    font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+  .md-body th, .md-body td { border: 0; border-bottom: 1px solid var(--border);
+    padding: var(--s2) var(--s3); text-align: left; vertical-align: top; }
+  .md-body thead th { background: var(--surface-alt); color: var(--ink-2); font-weight: 600;
+    border-bottom: 2px solid var(--border-strong); }
+  .md-body tbody tr:hover { background: var(--surface-alt); }
+  /* Key/value tables (tagged in JS): emphasize the label column, drop the empty header */
+  .md-body table.kv td:first-child { color: var(--ink-2); font-weight: 600; width: 34%; }
+  .md-body table.kv-noheader thead { display: none; }
+
+  .md-body code { background: var(--surface-alt); color: #9A3412; padding: 1px 5px; border-radius: 4px; font-size: 0.85em; }
+  .md-body pre { background: var(--surface-alt); color: var(--ink); border: 1px solid var(--border);
+    padding: var(--s3); border-radius: 8px; overflow-x: auto; margin: var(--s4) 0; }
+  .md-body pre code { background: none; padding: 0; color: inherit; }
+  .md-body blockquote { border-left: 3px solid var(--warn); background: var(--warn-bg);
+    padding: var(--s3) var(--s4); margin: var(--s4) 0; border-radius: 0 6px 6px 0; color: var(--ink); }
+  .md-body blockquote p { max-width: none; }
+  .md-body input[type="checkbox"] { margin-right: 6px; }
+  .md-body li:has(input[type="checkbox"]:checked) { color: var(--ink-3); }
+
+  /* Badges — the at-a-glance go/no-go signals (swapped in from glyphs via JS) */
+  .badge { display: inline-flex; align-items: center; gap: 3px; padding: 0 8px; border-radius: 999px;
+    font-size: var(--fs-xs); font-weight: 700; line-height: 1.7; white-space: nowrap; }
+  .badge--good { background: var(--good-bg); color: var(--good); }
+  .badge--warn { background: var(--warn-bg); color: var(--warn); }
+  .badge--risk { background: var(--risk-bg); color: var(--risk); }
+
+  /* Responsive */
+  @media (max-width: 600px) {
+    .content { padding: var(--s3); }
+    .md-body { padding: var(--s4); border-radius: 8px; }
+    .md-body h2 { margin-top: var(--s6); }
+    .md-body table { font-size: 0.8rem; }
+    .md-body th, .md-body td { padding: var(--s2); }
+    .md-body p, .md-body ul, .md-body ol { max-width: none; }
+    .tab-bar button { padding: 10px 12px; font-size: 0.8rem; }
+    .doc-nav button { font-size: 0.72rem; padding: 5px 10px; }
+    .prop-hero { max-height: 210px; }
+  }
+
+  /* Loading */
+  .loading { text-align: center; padding: 40px; color: var(--ink-3); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Property Diligence</h1>
+  <div class="subtitle">A reusable framework for BC property due-diligence research</div>
+</header>
+
+<div class="tab-bar" id="mainTabs"></div>
+
+<div class="content" id="content"></div>
+
+<!--
+  Agent / no-JS document index. PERMANENTLY in the DOM but positioned off-screen,
+  so humans never see it while any fetcher — including JS-rendering ones that boot
+  the app — still captures it as text (we deliberately do NOT use display:none or
+  remove it, since content extractors drop hidden/removed nodes). Every document is
+  reachable here as plain Markdown. Regenerate with scripts/build_agent_index.py
+  (do not hand-edit between the markers).
+-->
+<div id="agent-fallback" style="position:absolute; left:-99999px; top:0; width:1px; height:1px; overflow:hidden;">
+<!-- AGENT-INDEX:START -->
+<h2>Property Diligence — document index (plain Markdown)</h2>
+<p>This site is a JavaScript app. Every property and guide below is also a plain-Markdown file you can fetch directly. Machine indexes: <a href="https://thefrozenfire.github.io/property-diligence/llms.txt">llms.txt</a> · <a href="https://thefrozenfire.github.io/property-diligence/llms-full.txt">llms-full.txt</a> · <a href="https://thefrozenfire.github.io/property-diligence/sitemap.xml">sitemap.xml</a>.</p>
+<h3>Research guides</h3>
+<ul>
+  <li><a href="https://thefrozenfire.github.io/property-diligence/1980-home-risks.md">1980 BC Home — Building Material Risks & Inspection Guide</a></li>
+  <li><a href="https://thefrozenfire.github.io/property-diligence/aerial-imagery-and-lot-analysis.md">Aerial Imagery & Lot Analysis</a></li>
+  <li><a href="https://thefrozenfire.github.io/property-diligence/bc-property-research-sources.md">BC Property Research Sources</a></li>
+  <li><a href="https://thefrozenfire.github.io/property-diligence/crime-and-safety.md">Crime & Safety Research (BC)</a></li>
+  <li><a href="https://thefrozenfire.github.io/property-diligence/financial-modeling.md">Financial Modeling — Home Purchase (BC Template)</a></li>
+  <li><a href="https://thefrozenfire.github.io/property-diligence/insurance-considerations.md">Insurance Considerations — BC Home Purchase</a></li>
+  <li><a href="https://thefrozenfire.github.io/property-diligence/internet-connectivity.md">Internet Connectivity — Address Verification (BC)</a></li>
+  <li><a href="https://thefrozenfire.github.io/property-diligence/neighbourhood-research.md">Neighbourhood Research (template)</a></li>
+</ul>
+<h3>Methodology</h3>
+<ul>
+  <li><a href="https://thefrozenfire.github.io/property-diligence/methodology.md">The Already-Informed Client</a></li>
+  <li><a href="https://thefrozenfire.github.io/property-diligence/methodology/data-sources.md">Data Sources — the public record, in depth</a></li>
+  <li><a href="https://thefrozenfire.github.io/property-diligence/methodology/architecture.md">Workflow & Architecture — how the system actually runs</a></li>
+  <li><a href="https://thefrozenfire.github.io/property-diligence/methodology/expert-contributions.md">Expert Contributions & Limits — what the agent adds, and what it can't</a></li>
+  <li><a href="https://thefrozenfire.github.io/property-diligence/methodology/guardrails.md">Guardrails & Failure Modes — the epistemics</a></li>
+  <li><a href="https://thefrozenfire.github.io/property-diligence/methodology/regulatory-landscape.md">Regulatory Landscape — who governs BC realtors, and how they're disciplined</a></li>
+  <li><a href="https://thefrozenfire.github.io/property-diligence/methodology/conduct-ai-mapping.md">Conduct → AI Mapping — historical missteps, and where AI cuts both ways</a></li>
+</ul>
+<!-- AGENT-INDEX:END -->
+</div>
+
+<script>
+// NOTE: the #agent-fallback index is intentionally LEFT in the DOM (off-screen)
+// so JS-rendering crawlers/agents still capture every document link. Do not remove.
+
+// Properties are added here as you research them (the new-property skill and the
+// property-issue-agent wire entries in automatically). This shared template
+// ships with none. Schema for each entry:
+//
+//   {
+//     id: '123-main-st',                 // slug = docs/properties/<id>/
+//     label: '123 Main St',              // tab label
+//     price: '$000,000',                 // shown next to the label
+//     hidden: true,                      // optional — keeps it off the tab bar
+//                                        //   but still reachable by #<id> link
+//     hero: 'properties/123-main-st/photos/01.jpg',   // optional hero image
+//     docs: [
+//       { id: 'readme', label: 'Summary', path: 'properties/123-main-st/README.md' },
+//       // ...one entry per markdown doc in the property folder
+//     ]
+//   }
+const ALL_PROPERTIES = [];
+
+const PROPERTIES = ALL_PROPERTIES.filter(p => !p.hidden);
+
+const GUIDES = [
+  { id: 'research-sources', label: 'Research Sources', path: 'bc-property-research-sources.md' },
+  { id: '1980-risks', label: '1980 Home Risks', path: '1980-home-risks.md' },
+  { id: 'insurance', label: 'Insurance', path: 'insurance-considerations.md' },
+  { id: 'financial', label: 'Financial', path: 'financial-modeling.md' },
+  { id: 'crime', label: 'Crime & Safety', path: 'crime-and-safety.md' },
+  { id: 'internet', label: 'Internet', path: 'internet-connectivity.md' },
+  { id: 'aerial', label: 'Aerial/Lot', path: 'aerial-imagery-and-lot-analysis.md' },
+  { id: 'neighbourhood', label: 'Neighbourhood', path: 'neighbourhood-research.md' },
+];
+
+// Methodology section (its own main tab, with sub-tabs) shown after Research Guides.
+const METHODOLOGY = {
+  id: 'methodology',
+  label: 'Methodology',
+  docs: [
+    { id: 'overview', label: 'Overview', path: 'methodology.md' },
+    { id: 'data', label: 'Data Sources', path: 'methodology/data-sources.md' },
+    { id: 'architecture', label: 'Workflow & Architecture', path: 'methodology/architecture.md' },
+    { id: 'expert', label: 'Expert Contributions', path: 'methodology/expert-contributions.md' },
+    { id: 'guardrails', label: 'Guardrails & Limits', path: 'methodology/guardrails.md' },
+    { id: 'regulatory', label: 'Regulatory Landscape', path: 'methodology/regulatory-landscape.md' },
+    { id: 'mapping', label: 'Conduct → AI Mapping', path: 'methodology/conduct-ai-mapping.md' },
+  ],
+};
+
+const mdCache = {};
+const BASE = '';
+
+async function loadMarkdown(path) {
+  if (mdCache[path]) return mdCache[path];
+  try {
+    const res = await fetch(`${BASE}${path}`);
+    if (!res.ok) throw new Error(`${res.status}`);
+    const text = await res.text();
+    mdCache[path] = text;
+    return text;
+  } catch (e) {
+    return `*Failed to load ${path}: ${e.message}*`;
+  }
+}
+
+function renderMd(text) {
+  return marked.parse(text, { gfm: true, breaks: false });
+}
+
+// Post-render polish: turn the ✓/✗/⚠/🚩 signal glyphs into coloured badges,
+// and tag 2-column key/value tables so the label column can be styled and the
+// empty header row hidden. Scoped to table cells + list items so prose is safe.
+const BADGE_RULES = [
+  [/✓✓/g, '<span class="badge badge--good">✓✓</span>'],
+  [/✓/g,  '<span class="badge badge--good">✓</span>'],
+  [/✗|❌/g, '<span class="badge badge--risk">✗</span>'],
+  [/⚠️?/g, '<span class="badge badge--warn">⚠</span>'],
+  [/🚩/g, '<span class="badge badge--risk">⚑</span>'],
+];
+function decorateContent(root) {
+  root.querySelectorAll('td, li').forEach(el => {
+    let h = el.innerHTML, orig = h;
+    BADGE_RULES.forEach(([re, rep]) => { h = h.replace(re, rep); });
+    if (h !== orig) el.innerHTML = h;
+  });
+  root.querySelectorAll('table').forEach(t => {
+    const firstRow = t.querySelector('tr');
+    if (!firstRow || firstRow.children.length !== 2) return;
+    t.classList.add('kv');
+    const heads = [...t.querySelectorAll('thead th')];
+    if (heads.length && heads.every(th => th.textContent.trim() === '')) {
+      t.classList.add('kv-noheader');
+    }
+  });
+}
+
+// Resolve a relative href against a document path. Returns null for
+// external / absolute / anchor / mailto URLs (callers leave those alone).
+function resolveRelative(href, docPath) {
+  if (!href) return null;
+  if (/^(https?:|mailto:|tel:|data:|#|\/\/|\/)/i.test(href)) return null;
+  const baseDir = docPath.substring(0, docPath.lastIndexOf('/') + 1);
+  const combined = baseDir + href;
+  const parts = combined.split('/');
+  const resolved = [];
+  for (const p of parts) {
+    if (p === '..') resolved.pop();
+    else if (p !== '' && p !== '.') resolved.push(p);
+  }
+  let result = resolved.join('/');
+  if (combined.endsWith('/')) result += '/';
+  return result;
+}
+
+// After rendering markdown, rewrite relative <a> and <img> URLs so they
+// resolve from the SPA root. For .md links that match a sibling doc tab,
+// intercept the click and switch tabs instead of doing a hard navigation.
+function rewriteLinks(mdBody, doc, opts) {
+  const tabSwitcher = opts && opts.tabSwitcher;
+  const siblingDocs = (opts && opts.siblingDocs) || [];
+  const hashPrefix = opts && opts.hashPrefix; // e.g. '123-main-st' or 'guides'
+  mdBody.querySelectorAll('a[href]').forEach(a => {
+    const original = a.getAttribute('href');
+    const resolved = resolveRelative(original, doc.path);
+    if (!resolved) return;
+    if (resolved.endsWith('.md') && tabSwitcher) {
+      const match = siblingDocs.find(d => d.path === resolved);
+      if (match) {
+        const shareableHash = hashPrefix ? `#${hashPrefix}/${match.id}` : `#${match.id}`;
+        a.setAttribute('href', shareableHash);
+        a.addEventListener('click', e => {
+          e.preventDefault();
+          tabSwitcher(match.id);
+          window.scrollTo(0, 0);
+        });
+        return;
+      }
+    }
+    a.setAttribute('href', resolved);
+  });
+  mdBody.querySelectorAll('img[src]').forEach(img => {
+    const resolved = resolveRelative(img.getAttribute('src'), doc.path);
+    if (resolved) img.setAttribute('src', resolved);
+  });
+}
+
+// Hash-based deep linking. Supported forms:
+//   #<property-id>                  → property's last-viewed doc (or first doc)
+//   #<property-id>/<doc-id>         → specific doc on a property
+//   #guides                         → guides tab, last-viewed (or first guide)
+//   #guides/<guide-id>              → specific guide
+//
+// Hidden (deprecated) properties are still reachable via direct link even though
+// they don't appear in the tab bar.
+function parseHash() {
+  const raw = (location.hash || '').replace(/^#/, '');
+  if (!raw) return { tab: null, doc: null };
+  const [tab, doc] = raw.split('/');
+  return { tab: tab || null, doc: doc || null };
+}
+
+function updateHash(tab, doc) {
+  const newHash = doc ? `#${tab}/${doc}` : `#${tab}`;
+  if (location.hash !== newHash) {
+    history.replaceState(null, '', newHash);
+  }
+}
+
+// State
+let activeMainTab = null;
+let activeDocTab = {};
+
+function buildMainTabs() {
+  const bar = document.getElementById('mainTabs');
+  bar.innerHTML = '';
+
+  PROPERTIES.forEach(p => {
+    const btn = document.createElement('button');
+    btn.innerHTML = `${p.label}<span class="price">${p.price}</span>`;
+    btn.dataset.tab = p.id;
+    btn.onclick = () => switchMainTab(p.id);
+    bar.appendChild(btn);
+  });
+
+  const guidesBtn = document.createElement('button');
+  guidesBtn.textContent = 'Research Guides';
+  guidesBtn.dataset.tab = 'guides';
+  guidesBtn.onclick = () => switchMainTab('guides');
+  bar.appendChild(guidesBtn);
+
+  const methodBtn = document.createElement('button');
+  methodBtn.textContent = METHODOLOGY.label;
+  methodBtn.dataset.tab = METHODOLOGY.id;
+  methodBtn.onclick = () => switchMainTab(METHODOLOGY.id);
+  bar.appendChild(methodBtn);
+}
+
+async function switchMainTab(tabId) {
+  activeMainTab = tabId;
+
+  // Update tab bar active state
+  document.querySelectorAll('.tab-bar button').forEach(b => {
+    b.classList.toggle('active', b.dataset.tab === tabId);
+  });
+
+  const content = document.getElementById('content');
+
+  if (tabId === 'guides') {
+    renderGuidesTab(content);
+    return;
+  }
+
+  if (tabId === METHODOLOGY.id) {
+    renderMethodologyTab(content);
+    return;
+  }
+
+  // Look up property in ALL_PROPERTIES so direct links to hidden properties still work
+  const prop = ALL_PROPERTIES.find(p => p.id === tabId);
+  if (!prop || prop.docs.length === 0) {
+    content.innerHTML = '<div class="md-body"><p>No documents yet for this property.</p></div>';
+    updateHash(tabId, null);
+    return;
+  }
+
+  const defaultDoc = activeDocTab[tabId] || prop.docs[0].id;
+  renderPropertyTab(content, prop, defaultDoc);
+}
+
+async function renderPropertyTab(container, prop, activeDoc) {
+  activeDocTab[prop.id] = activeDoc;
+  updateHash(prop.id, activeDoc);
+
+  // Build hero (main photo) + doc nav
+  let html = '';
+  if (prop.hero) html += `<img class="prop-hero" src="${prop.hero}" alt="${prop.label}" loading="lazy">`;
+  html += '<div class="doc-nav">';
+  prop.docs.forEach(d => {
+    const cls = d.id === activeDoc ? ' active' : '';
+    html += `<button class="${cls}" onclick="switchDoc('${prop.id}','${d.id}')">${d.label}</button>`;
+  });
+  html += '</div>';
+  html += '<div class="md-body"><div class="loading">Loading...</div></div>';
+  container.innerHTML = html;
+
+  const doc = prop.docs.find(d => d.id === activeDoc);
+  const md = await loadMarkdown(doc.path);
+  const mdBody = container.querySelector('.md-body');
+  mdBody.innerHTML = renderMd(md);
+  decorateContent(mdBody);
+  rewriteLinks(mdBody, doc, {
+    siblingDocs: prop.docs,
+    tabSwitcher: (docId) => switchDoc(prop.id, docId),
+    hashPrefix: prop.id,
+  });
+}
+
+function switchDoc(propId, docId) {
+  const prop = ALL_PROPERTIES.find(p => p.id === propId);
+  renderPropertyTab(document.getElementById('content'), prop, docId);
+}
+
+async function renderGuidesTab(container) {
+  let html = '<div class="doc-nav">';
+  const defaultGuide = activeDocTab['guides'] || GUIDES[0].id;
+  activeDocTab['guides'] = defaultGuide;
+  updateHash('guides', defaultGuide);
+  GUIDES.forEach(g => {
+    const cls = g.id === defaultGuide ? ' active' : '';
+    html += `<button class="${cls}" onclick="switchGuide('${g.id}')">${g.label}</button>`;
+  });
+  html += '</div>';
+  html += '<div class="md-body"><div class="loading">Loading...</div></div>';
+  container.innerHTML = html;
+
+  const guide = GUIDES.find(g => g.id === defaultGuide);
+  const md = await loadMarkdown(guide.path);
+  const mdBody = container.querySelector('.md-body');
+  mdBody.innerHTML = renderMd(md);
+  decorateContent(mdBody);
+  rewriteLinks(mdBody, guide, {
+    siblingDocs: GUIDES,
+    tabSwitcher: (id) => switchGuide(id),
+    hashPrefix: 'guides',
+  });
+}
+
+async function switchGuide(guideId) {
+  activeDocTab['guides'] = guideId;
+  renderGuidesTab(document.getElementById('content'));
+}
+
+// Render the Methodology section (sub-tabs via doc-nav), mirroring guides.
+async function renderMethodologyTab(container) {
+  let html = '<div class="doc-nav">';
+  const defaultDoc = activeDocTab['methodology'] || METHODOLOGY.docs[0].id;
+  activeDocTab['methodology'] = defaultDoc;
+  updateHash('methodology', defaultDoc);
+  METHODOLOGY.docs.forEach(d => {
+    const cls = d.id === defaultDoc ? ' active' : '';
+    html += `<button class="${cls}" onclick="switchMethodologyDoc('${d.id}')">${d.label}</button>`;
+  });
+  html += '</div>';
+  html += '<div class="md-body"><div class="loading">Loading...</div></div>';
+  container.innerHTML = html;
+
+  const doc = METHODOLOGY.docs.find(d => d.id === defaultDoc);
+  const md = await loadMarkdown(doc.path);
+  const mdBody = container.querySelector('.md-body');
+  mdBody.innerHTML = renderMd(md);
+  decorateContent(mdBody);
+  rewriteLinks(mdBody, doc, {
+    siblingDocs: METHODOLOGY.docs,
+    tabSwitcher: (id) => switchMethodologyDoc(id),
+    hashPrefix: 'methodology',
+  });
+}
+
+async function switchMethodologyDoc(docId) {
+  activeDocTab['methodology'] = docId;
+  renderMethodologyTab(document.getElementById('content'));
+}
+
+// The landing tab: the first visible property, or — when no properties exist
+// yet (the shared template ships empty) — the Methodology overview.
+function defaultTabId() {
+  return PROPERTIES.length ? PROPERTIES[0].id : METHODOLOGY.id;
+}
+
+// Route based on the URL hash. Falls back to the default tab.
+function routeFromHash() {
+  const { tab, doc } = parseHash();
+
+  if (!tab) {
+    switchMainTab(defaultTabId());
+    return;
+  }
+
+  if (tab === 'guides') {
+    if (doc && GUIDES.find(g => g.id === doc)) {
+      activeDocTab['guides'] = doc;
+    }
+    switchMainTab('guides');
+    return;
+  }
+
+  if (tab === METHODOLOGY.id) {
+    if (doc && METHODOLOGY.docs.find(d => d.id === doc)) {
+      activeDocTab['methodology'] = doc;
+    }
+    switchMainTab(METHODOLOGY.id);
+    return;
+  }
+
+  // Search ALL_PROPERTIES so direct links to hidden / deprecated properties still resolve
+  const prop = ALL_PROPERTIES.find(p => p.id === tab);
+  if (prop) {
+    if (doc && prop.docs.find(d => d.id === doc)) {
+      activeDocTab[tab] = doc;
+    }
+    switchMainTab(tab);
+    return;
+  }
+
+  // Unknown hash — fall back to default
+  switchMainTab(defaultTabId());
+}
+
+// Keep the sticky tab bar pinned exactly below the (variable-height) header.
+function setHeaderOffset() {
+  const h = document.querySelector('header');
+  if (h) document.documentElement.style.setProperty('--header-h', h.offsetHeight + 'px');
+}
+
+// Init
+setHeaderOffset();
+buildMainTabs();
+routeFromHash();
+
+// Manual URL changes, browser back/forward
+window.addEventListener('hashchange', routeFromHash);
+window.addEventListener('resize', setHeaderOffset);
+</script>
+</body>
+</html>

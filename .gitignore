@@ -1,0 +1,20 @@
+# Buyer-side offer/counter documents — keep local, never commit/publish.
+# These flow through your e-signature provider, not the repo. They live under private/ locally.
+**/OFFER-*.pdf
+**/Complete_with_Docusign*
+**/*Counter offer*
+**/*Counter_offer*
+
+# Comparable-sales source zips — redundant with the extracted per-comp PDFs;
+# kept locally for provenance, not committed (avoids doubling binary weight).
+**/comparables/_source-zips/
+
+# Claude session scheduler artifacts (in-memory cron state)
+.claude/scheduled_tasks.lock
+.claude/scheduled_tasks.json
+
+# OS / editor noise
+.DS_Store
+
+# Personal/local scratch — never commit
+dump/
