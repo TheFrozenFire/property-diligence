@@ -1,0 +1,22 @@
+# Property Diligence — BC property research
+
+> Public, plain-Markdown property-research dossiers and methodology. Every link below is a directly-fetchable Markdown file (the website itself is a JavaScript app). For the entire corpus in a single file, fetch llms-full.txt.
+
+## Research Guides
+- [1980 BC Home — Building Material Risks & Inspection Guide](https://thefrozenfire.github.io/property-diligence/1980-home-risks.md): A 1980 build in British Columbia has a specific risk profile. This guide covers what to look for, how to identify it, severity, remediation costs, and insurance/mortgage implications.
+- [Aerial Imagery & Lot Analysis](https://thefrozenfire.github.io/property-diligence/aerial-imagery-and-lot-analysis.md): For each property, use satellite/aerial imagery to assess:
+- [BC Property Research Sources](https://thefrozenfire.github.io/property-diligence/bc-property-research-sources.md): Reference guide for municipal, provincial, and federal records available when buying a house in British Columbia. The provincial and federal sources apply BC-wide; the municipal examples below use…
+- [Crime & Safety Research (BC)](https://thefrozenfire.github.io/property-diligence/crime-and-safety.md): A reusable method for assessing crime and community safety for a property's municipality. Identify the local police service and population first, then pull standardized statistics and interpret them.
+- [Financial Modeling — Home Purchase (BC Template)](https://thefrozenfire.github.io/property-diligence/financial-modeling.md): A reusable template for modeling the cost of a BC home purchase. Fill in the bracketed placeholders with your own property- and area-specific figures.
+- [Insurance Considerations — BC Home Purchase](https://thefrozenfire.github.io/property-diligence/insurance-considerations.md): Insurance availability and cost can be a deal-breaker for older homes. Some conditions make a property uninsurable with certain carriers, which can also block mortgage approval. Get quotes before…
+- [Internet Connectivity — Address Verification (BC)](https://thefrozenfire.github.io/property-diligence/internet-connectivity.md): Internet availability and speed in BC vary street-by-street, not just town-by-town. Never assume a town's coverage applies to a specific property — verify every provider at the exact address before…
+- [Neighbourhood Research (template)](https://thefrozenfire.github.io/property-diligence/neighbourhood-research.md): Template for scoring neighbourhoods:
+
+## Methodology
+- [The Already-Informed Client](https://thefrozenfire.github.io/property-diligence/methodology.md): On one rural property, the listing was clean. But reading the regional
+- [Data Sources — the public record, in depth](https://thefrozenfire.github.io/property-diligence/methodology/data-sources.md): The fastest first read: asking price, MLS#, listing agent + brokerage, year built,
+- [Workflow & Architecture — how the system actually runs](https://thefrozenfire.github.io/property-diligence/methodology/architecture.md): per candidate property. Everything is a plain-text file with a full history, so
+- [Expert Contributions & Limits — what the agent adds, and what it can't](https://thefrozenfire.github.io/property-diligence/methodology/expert-contributions.md): list-vs-assessed ratios, and rough market orientation (e.g. "roughly 6% over
+- [Guardrails & Failure Modes — the epistemics](https://thefrozenfire.github.io/property-diligence/methodology/guardrails.md): Any number not retrieved from a real source is marked PENDING, never
+- [Regulatory Landscape — who governs BC realtors, and how they're disciplined](https://thefrozenfire.github.io/property-diligence/methodology/regulatory-landscape.md): conduct rules and levies fines is BCFSA, under RESA.
+- [Conduct → AI Mapping — historical missteps, and where AI cuts both ways](https://thefrozenfire.github.io/property-diligence/methodology/conduct-ai-mapping.md): Read the table top to bottom and the same shape recurs: AI is strongest exactly
